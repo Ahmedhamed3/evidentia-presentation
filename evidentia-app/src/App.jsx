@@ -28,8 +28,22 @@ const Styles = () => (
       50% { opacity: 1; }
       100% { transform: translateY(100%); opacity: 0; }
     }
+    @keyframes pulse-glow {
+      0%, 100% { opacity: 0.5; filter: drop-shadow(0 0 2px currentColor); }
+      50% { opacity: 1; filter: drop-shadow(0 0 8px currentColor); }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes borderSweep {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
 
     .animate-slide-up { animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+    .animate-float { animation: float 6s ease-in-out infinite; }
     
     .glass-morphism {
       background: rgba(15, 23, 42, 0.6);
@@ -63,6 +77,27 @@ const Styles = () => (
       overflow: hidden;
       transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
     }
+    
+    /* Animated Border Beam Effect */
+    .border-beam {
+      position: relative;
+    }
+    .border-beam::after {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      padding: 1px;
+      border-radius: 1.875rem; /* Matches rounded-3xl */
+      background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.5), #3b82f6, transparent);
+      background-size: 200% auto;
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: borderSweep 4s linear infinite;
+      pointer-events: none;
+    }
+
     .cyber-card::before {
       content: '';
       position: absolute;
@@ -316,9 +351,12 @@ const AIBackground = () => (
     <div className="absolute inset-0 z-[2]">
       <div 
         className="absolute inset-0 bg-cover bg-center animate-slow-zoom" 
-        style={{ backgroundImage: `url('https://images.unsplash.com/photo-1639762681485-074b7f938ba0?auto=format&fit=crop&q=80&w=2832')` }}
+        style={{ 
+          backgroundImage: `url('https://images.unsplash.com/photo-1639762681485-074b7f938ba0?auto=format&fit=crop&q=80&w=2832')`,
+          filter: 'brightness(0.85)'
+        }}
       >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(15,23,42,0.4)_0%,rgba(15,23,42,0.95)_100%)]"></div>
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(15,23,42,0.3)_0%,rgba(15,23,42,0.85)_100%)]"></div>
       </div>
     </div>
   </div>
@@ -345,6 +383,44 @@ const TiltContainer = ({ children }) => {
   );
 };
 
+// --- Structural Comparison Visual Components ---
+const CentralizedDiagram = () => (
+  <svg viewBox="0 0 400 300" className="w-full h-auto">
+    <circle cx="200" cy="140" r="80" fill="rgba(239,68,68,0.03)" />
+    {[0, 60, 120, 180, 240, 300].map((angle, i) => {
+      const x = 200 + 70 * Math.cos((angle * Math.PI) / 180);
+      const y = 140 + 70 * Math.sin((angle * Math.PI) / 180);
+      return <line key={i} x1="200" y1="140" x2={x} y2={y} stroke="rgba(239,68,68,0.3)" strokeWidth="1.5" />;
+    })}
+    {[0, 60, 120, 180, 240, 300].map((angle, i) => {
+      const x = 200 + 70 * Math.cos((angle * Math.PI) / 180);
+      const y = 140 + 70 * Math.sin((angle * Math.PI) / 180);
+      return <circle key={i} cx={x} cy={y} r="4" fill="#ef4444" opacity="0.6" />;
+    })}
+    <circle cx="200" cy="140" r="10" fill="#ef4444" style={{ animation: 'pulse-glow 2s infinite' }} />
+    <text x="200" y="270" textAnchor="middle" fill="#ef4444" fontSize="14" fontWeight="bold" fontFamily="Orbitron" className="tracking-[0.2em]">CENTRALIZED</text>
+  </svg>
+);
+
+const DecentralizedDiagram = () => (
+  <svg viewBox="0 0 400 300" className="w-full h-auto">
+    <circle cx="200" cy="140" r="80" fill="rgba(34,211,238,0.03)" />
+    {[
+      [140, 80, 260, 80], [260, 80, 310, 140], [310, 140, 260, 200], 
+      [260, 200, 140, 200], [140, 200, 90, 140], [90, 140, 140, 80],
+      [140, 80, 260, 200], [260, 80, 140, 200], [90, 140, 310, 140]
+    ].map((pts, i) => (
+      <line key={i} x1={pts[0]} y1={pts[1]} x2={pts[2]} y2={pts[3]} stroke="rgba(34,211,238,0.3)" strokeWidth="1" />
+    ))}
+    {[
+      [140, 80], [260, 80], [310, 140], [260, 200], [140, 200], [90, 140]
+    ].map((pos, i) => (
+      <circle key={i} cx={pos[0]} cy={pos[1]} r="6" fill="#22d3ee" style={{ animation: `pulse-glow 3s infinite ${i * 0.4}s` }} />
+    ))}
+    <text x="200" y="270" textAnchor="middle" fill="#22d3ee" fontSize="14" fontWeight="bold" fontFamily="Orbitron" className="tracking-[0.2em]">DECENTRALIZED</text>
+  </svg>
+);
+
 // --- SLIDE COMPONENTS ---
 
 const HeroSlide = () => (
@@ -364,43 +440,46 @@ const HeroSlide = () => (
     </div>
 
     <div className="absolute bottom-28 left-0 right-0 px-8 grid grid-cols-1 md:grid-cols-3 gap-6 animate-slide-up delay-700 z-30 max-w-7xl mx-auto">
-        <div className="cyber-card glass-morphism p-6 md:p-8 rounded-3xl border-white/5 group">
+        <div className="cyber-card border-beam glass-morphism animate-float p-6 md:p-8 rounded-3xl border-white/5 group shadow-[0_0_50px_-12px_rgba(34,211,238,0.3)]" style={{ animationDelay: '0s' }}>
             <div className="flex items-center gap-4 mb-5">
-              <div className="p-3 bg-cyan-500/10 rounded-xl text-cyan-400 border border-cyan-500/10"><GraduationCap size={26} /></div>
+              <div className="p-3 bg-cyan-500/10 rounded-xl text-cyan-400 border border-cyan-500/10 transition-transform group-hover:scale-110 duration-500"><GraduationCap size={26} /></div>
               <span className="text-cyan-400/80 font-bold text-xs uppercase font-mono tracking-widest">Institution</span>
             </div>
-            <div className="space-y-2 font-mono uppercase tracking-wider">
-              <div className="text-white font-black text-lg md:text-xl leading-tight">Alexandria University</div>
+            <div className="space-y-2 font-mono uppercase tracking-wider relative overflow-hidden">
+              <div className="text-white font-black text-lg md:text-xl leading-tight group-hover:text-cyan-400 transition-colors duration-500">Alexandria University</div>
               <div className="text-slate-300 text-xs md:text-sm font-medium">Faculty of Computer & Data Science</div>
               <div className="text-slate-500 text-[10px] md:text-xs font-bold tracking-widest border-t border-white/5 pt-2 mt-2">Cyber Security Department</div>
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-500/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out"></div>
             </div>
         </div>
-        <div className="cyber-card glass-morphism p-6 md:p-8 rounded-3xl border-white/5 group">
+        <div className="cyber-card border-beam glass-morphism animate-float p-6 md:p-8 rounded-3xl border-white/5 group shadow-[0_0_50px_-12px_rgba(59,130,246,0.3)]" style={{ animationDelay: '1s' }}>
             <div className="flex items-center gap-4 mb-5">
-              <div className="p-3 bg-blue-500/10 rounded-xl text-blue-400 border border-blue-500/10"><Microscope size={26} /></div>
+              <div className="p-3 bg-blue-500/10 rounded-xl text-blue-400 border border-blue-500/10 transition-transform group-hover:scale-110 duration-500"><Microscope size={26} /></div>
               <span className="text-blue-400/80 font-bold text-xs uppercase font-mono tracking-widest">Governance</span>
             </div>
-            <div className="space-y-2 font-mono uppercase tracking-wider">
-              <div className="text-white font-black text-lg md:text-xl leading-tight">Dr. Hossam Selim</div>
+            <div className="space-y-2 font-mono uppercase tracking-wider relative overflow-hidden">
+              <div className="text-white font-black text-lg md:text-xl leading-tight group-hover:text-blue-400 transition-colors duration-500">Dr. Hossam Selim</div>
               <div className="text-slate-300 text-xs md:text-sm font-medium">Project Supervisor</div>
               <div className="pt-3 mt-2 border-t border-white/5 flex items-center justify-between">
                 <span className="text-slate-500 text-[10px] font-bold tracking-widest">SUBMISSION</span>
-                <span className="text-cyan-400 font-black text-base md:text-lg drop-shadow-[0_0_5px_rgba(34,211,238,0.3)]">JAN 2026</span>
+                <span className="text-cyan-400 font-black text-base md:text-lg drop-shadow-[0_0_5px_rgba(34,211,238,0.5)]">JAN 2026</span>
               </div>
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-500/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out"></div>
             </div>
         </div>
-        <div className="cyber-card glass-morphism p-6 md:p-8 rounded-3xl border-white/5 group">
+        <div className="cyber-card border-beam glass-morphism animate-float p-6 md:p-8 rounded-3xl border-white/5 group shadow-[0_0_50px_-12px_rgba(168,85,247,0.3)]" style={{ animationDelay: '2s' }}>
             <div className="flex items-center gap-4 mb-5">
-              <div className="p-3 bg-purple-500/10 rounded-xl text-purple-400 border border-purple-500/10"><Users size={26} /></div>
+              <div className="p-3 bg-purple-500/10 rounded-xl text-purple-400 border border-purple-500/10 transition-transform group-hover:scale-110 duration-500"><Users size={26} /></div>
               <span className="text-purple-400/80 font-bold text-xs uppercase font-mono tracking-widest">Development Team</span>
             </div>
-            <div className="space-y-1.5 font-mono uppercase tracking-widest text-left">
-                {["Wagd Hossam Eldin", "Ahmed Hamed Elsayed", "Mohamed Nader Fouad", "Aly Waleed Elhattab", "Yassin Amr Elhawash"].map((name, idx) => (
+            <div className="space-y-1.5 font-mono uppercase tracking-widest text-left relative overflow-hidden">
+                {["Ahmed Hamed Elsayed","Wagd Hossam Eldin", "Mohamed Nader Fouad", "Aly Waleed Elhattab", "Yassin Amr Elhawash"].map((name, idx) => (
                   <div key={idx} className="flex items-center gap-3 group/item">
                     <div className="w-1.5 h-1.5 bg-purple-500/40 rounded-full group-hover/item:bg-purple-400 transition-all"></div>
-                    <div className="text-white font-bold text-xs md:text-[13px]">{name}</div>
+                    <div className="text-white font-bold text-xs md:text-[13px] group-hover/item:text-purple-300 transition-colors duration-300">{name}</div>
                   </div>
                 ))}
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-purple-500/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out"></div>
             </div>
         </div>
     </div>
@@ -420,10 +499,19 @@ const ProblemSlide = () => (
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-start">
-        <div className="space-y-8 flex flex-col justify-start animate-slide-up">
+        <div className="space-y-6 flex flex-col justify-start animate-slide-up">
           <p className="text-2xl text-slate-200 font-rajdhani leading-relaxed font-medium">
             Current forensic systems rely on <span className="text-red-400 font-bold underline decoration-red-500/30 underline-offset-4">centralized</span> databases and manual tracking. These legacy approaches create dangerous points of failure in modern investigation.
           </p>
+          
+          <div className="grid grid-cols-2 gap-4 mt-2">
+            <div className="glass-morphism p-5 rounded-3xl border-white/10 group bg-slate-900/40 overflow-visible flex flex-col items-center shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
+               <CentralizedDiagram />
+            </div>
+            <div className="glass-morphism p-5 rounded-3xl border-white/10 group bg-slate-900/40 overflow-visible flex flex-col items-center shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
+               <DecentralizedDiagram />
+            </div>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-5">
@@ -495,7 +583,7 @@ const ArchitectureSlide = () => (
         <div className="relative glass-morphism p-12 rounded-[40px] border border-cyan-500/20 text-center overflow-hidden bg-slate-950/40">
           <Terminal size={120} className="text-cyan-400/10 absolute top-4 left-4" />
           <div className="flex flex-col items-center gap-10">
-            <div className="cyber-card glass-morphism p-8 rounded-3xl border-white/20 w-full group shadow-[0_15px_45px_rgba(34,211,238,0.1)] bg-slate-900/90">
+            <div className="cyber-card border-beam animate-float glass-morphism p-8 rounded-3xl border-white/20 w-full group shadow-[0_15px_45px_rgba(34,211,238,0.1)] bg-slate-900/90" style={{ animationDelay: '0s' }}>
               <div className="flex items-center gap-6 relative z-10">
                 <div className="p-4 bg-cyan-500/20 rounded-2xl group-hover:bg-cyan-500 transition-all duration-300 shadow-[0_0_20px_rgba(34,211,238,0.2)]">
                   <Database className="text-cyan-400 group-hover:text-white" size={28} />
@@ -507,9 +595,9 @@ const ArchitectureSlide = () => (
               </div>
             </div>
 
-            <div className="h-20 w-1 bg-gradient-to-b from-cyan-500 to-blue-500 rounded-full data-flow-line opacity-60"></div>
+            <div className="h-20 w-1 bg-gradient-to-b from-cyan-500 to-blue-500 rounded-full data-flow-line opacity-80"></div>
 
-            <div className="cyber-card glass-morphism p-8 rounded-3xl border-white/20 w-full group shadow-[0_15px_45px_rgba(59,130,246,0.1)] bg-slate-900/90">
+            <div className="cyber-card border-beam animate-float glass-morphism p-8 rounded-3xl border-white/20 w-full group shadow-[0_15px_45px_rgba(59,130,246,0.1)] bg-slate-900/90" style={{ animationDelay: '1.5s' }}>
               <div className="flex items-center gap-6 relative z-10">
                 <div className="p-4 bg-blue-500/20 rounded-2xl group-hover:bg-blue-500 transition-all duration-300 shadow-[0_0_20px_rgba(59,130,246,0.2)]">
                   <HardDrive className="text-blue-400 group-hover:text-white" size={28} />
@@ -564,9 +652,11 @@ const FeaturesSlide = () => (
           { icon: Globe, label: "Distributed Trust", desc: "No central authority; trust is mathematical and strictly decentralized." },
           { icon: CheckCircle2, label: "Compliance", desc: "Adheres to international digital evidence standards (ISO/IEC 27037)." }
         ].map((feature, i) => (
-          <div key={i} className="relative overflow-hidden p-8 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] bg-slate-900/90 border-x border-b border-white/20 animate-slide-up"
-               style={{ animationDelay: `${i * 100}ms` }}>
-            {/* The distinct top highlight from the image */}
+          <div key={i} className="relative overflow-hidden p-8 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] bg-slate-900/90 border-x border-b border-white/20 animate-slide-up border-beam animate-float"
+                style={{ 
+                  animationDelay: `${i * 150}ms`,
+                  animation: `slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.1}s forwards, float 6s ease-in-out ${i * 0.5}s infinite`
+                }}>
             <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_20px_rgba(34,211,238,0.8)]"></div>
             
             <div className="flex flex-col gap-5">
